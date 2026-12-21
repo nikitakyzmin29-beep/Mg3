@@ -1,0 +1,41 @@
+
+name: Build MG3 APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/blank.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract ZIP
+        run: |
+          mkdir android-project
+          unzip "$(find . -maxdepth 1 -name '*.zip' | head -1)" -d android-project
+          echo "PROJECT_DIR=$(dirname "$(find android-project -name settings.gradle -o -name settings.gradle.kts | head -1)")" >> $GITHUB_ENV
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Prepare APK
+        run: find android-project -name '*.apk' -exec cp {} MG3.apk \;
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MG3-APK
+          path: MG3.apk
